@@ -1,0 +1,50 @@
+workflows:
+  oczko-unsigned-ipa:
+    name: Oczko, niepodpisane IPA do AltStore
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+      vars:
+        APP_NAME: Oczko
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Zainstaluj XcodeGen
+        script: |
+          brew install xcodegen
+      - name: Wygeneruj projekt Xcode
+        script: |
+          xcodegen generate
+      - name: Zbuduj aplikację bez podpisu
+        script: |
+          xcodebuild \
+            -project "$APP_NAME.xcodeproj" \
+            -scheme "$APP_NAME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            clean build
+      - name: Spakuj IPA
+        script: |
+          APP_PATH=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            echo "Nie znaleziono pliku .app"
+            exit 1
+          fi
+          rm -rf Payload
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qr "$APP_NAME.ipa" Payload
+          rm -rf Payload
+          ls -lh "$APP_NAME.ipa"
+    artifacts:
+      - "*.ipa"
