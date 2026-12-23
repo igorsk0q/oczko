@@ -194,11 +194,12 @@ final class GameModel {
     init() {
         let d = UserDefaults.standard
         let savedBalance = d.object(forKey: "oczko.balance") as? Int ?? 1
-        balance = savedBalance > 0 ? savedBalance : 1
-        bestBalance = max(d.integer(forKey: "oczko.best"), balance)
+        let startBalance = savedBalance > 0 ? savedBalance : 1
+        devUnlocked = d.bool(forKey: "oczko.dev")
+        balance = startBalance
+        bestBalance = max(d.integer(forKey: "oczko.best"), startBalance)
         streak = d.integer(forKey: "oczko.streak")
         reached = d.array(forKey: "oczko.reached") as? [Int] ?? []
-        devUnlocked = d.bool(forKey: "oczko.dev")
     }
 
     private func persist() {
